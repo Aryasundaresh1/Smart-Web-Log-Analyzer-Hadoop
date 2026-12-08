@@ -1,0 +1,80 @@
+services:
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop2.7.4-java8
+    restart: unless-stopped
+    environment:
+      CLUSTER_NAME: weblog-cluster
+    env_file:
+      - hadoop-hive.env
+    ports:
+      - "9871:50070"
+    volumes:
+      - namenode_data:/hadoop/dfs/name
+      - ./data:/project-data:ro
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop2.7.4-java8
+    restart: unless-stopped
+    environment:
+      SERVICE_PRECONDITION: "namenode:50070"
+    env_file:
+      - hadoop-hive.env
+    volumes:
+      - datanode_data:/hadoop/dfs/data
+    depends_on:
+      - namenode
+
+  hive-metastore-postgresql:
+    image: bde2020/hive-metastore-postgresql:2.3.0
+    restart: unless-stopped
+
+  hive-metastore:
+    image: bde2020/hive:2.3.2-postgresql-metastore
+    command: /opt/hive/bin/hive --service metastore
+    restart: unless-stopped
+    env_file:
+      - hadoop-hive.env
+    environment:
+      SERVICE_PRECONDITION: "namenode:50070 datanode:50075 hive-metastore-postgresql:5432"
+    depends_on:
+      - namenode
+      - datanode
+      - hive-metastore-postgresql
+
+  hive-server:
+    image: bde2020/hive:2.3.2-postgresql-metastore
+    restart: unless-stopped
+    env_file:
+      - hadoop-hive.env
+    environment:
+      HIVE_CORE_CONF_javax_jdo_option_ConnectionURL: "jdbc:postgresql://hive-metastore-postgresql/metastore"
+      SERVICE_PRECONDITION: "hive-metastore:9083"
+    ports:
+      - "10001:10000"
+    volumes:
+      - ./hive:/project-hive:ro
+    depends_on:
+      - hive-metastore
+      - namenode
+      - datanode
+
+  dashboard:
+    build: ./dashboard
+    restart: unless-stopped
+    ports:
+      - "8502:8501"
+    depends_on:
+      - hive-server
+
+  parser:
+    image: python:3.11-slim
+    profiles: ["tools"]
+    working_dir: /app
+    volumes:
+      - ./data:/data
+      - ./parse_logs.py:/app/parse_logs.py:ro
+    entrypoint: ["python", "/app/parse_logs.py"]
+
+volumes:
+  namenode_data:
+  datanode_data:

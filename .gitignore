@@ -1,0 +1,24 @@
+# Python virtual environment and cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local environment and credentials
+.env
+.env.*
+hadoop-hive.env
+hadoop-hive.env.*
+!hadoop-hive.env.example
+
+# Local datasets and logs
+*.log
+data/*.tsv
+
+# Editor files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.bak
+cmd.txt

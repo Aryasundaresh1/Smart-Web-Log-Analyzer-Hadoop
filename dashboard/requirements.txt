@@ -1,0 +1,4 @@
+streamlit
+pandas
+plotly
+pyhive[hive_pure_sasl]
